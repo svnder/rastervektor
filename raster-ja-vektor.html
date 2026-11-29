@@ -1,0 +1,461 @@
+<title>Raster ja vektor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: üks kitsas veerg, kolm järjestikust ülesannet nagu tööleht */
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --fg:#1a1d24; --muted:#5b6270; --line:#dde1e8;
+  --accent:#2f5bd3; --accent-fg:#ffffff; --accent-soft:#e8eefc;
+  --good:#1b7f45; --good-bg:#e5f3ea; --bad:#b83526; --bad-bg:#fbe9e7;
+  --f-head:"Space Grotesk",system-ui,sans-serif; --f-body:"Inter",system-ui,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111318; --surface:#1a1d24; --fg:#e8eaef; --muted:#9aa1ad; --line:#2c313b;
+  --accent:#7b9bf2; --accent-fg:#0d1020; --accent-soft:#1f2740;
+  --good:#5cc98d; --good-bg:#16301f; --bad:#f08072; --bad-bg:#3a1c19; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111318; --surface:#1a1d24; --fg:#e8eaef; --muted:#9aa1ad; --line:#2c313b;
+  --accent:#7b9bf2; --accent-fg:#0d1020; --accent-soft:#1f2740;
+  --good:#5cc98d; --good-bg:#16301f; --bad:#f08072; --bad-bg:#3a1c19; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto;padding-block:40px 64px;display:grid;gap:56px}
+h1,h2,h3{font-family:var(--f-head);font-weight:600;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:2.2rem}
+h2{font-size:1.45rem;display:flex;gap:12px;align-items:baseline}
+h2 .n{font-size:.95rem;color:var(--accent);font-weight:600}
+h3{font-size:1.05rem}
+p{margin:0}
+.lead{color:var(--muted);max-width:60ch;margin-top:8px}
+section{display:grid;gap:20px}
+.task{color:var(--muted);max-width:62ch}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.zone:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+/* 1 Suumi */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.view{display:grid;gap:8px;min-width:0}
+.view .lab{display:flex;justify-content:space-between;gap:8px;font-size:.9rem}
+.view .lab b{font-weight:600}
+.view .lab span{color:var(--muted)}
+.box{aspect-ratio:1;max-width:100%;width:100%;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.box canvas,.box svg{display:block;width:100%;height:100%}
+.code{font:13px/1.5 var(--f-mono);color:var(--muted);overflow-x:auto;white-space:nowrap}
+.zoom{display:grid;gap:6px}
+.zoom label{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.answer{background:var(--accent-soft);border-radius:8px;padding:12px 14px;max-width:62ch}
+
+/* 2 Sorteeri */
+.pool{display:flex;flex-wrap:wrap;gap:10px;min-height:52px}
+.card{touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid var(--line);background:var(--surface);
+  border-radius:8px;padding:10px 16px;font:600 1rem var(--f-mono);letter-spacing:.04em}
+.card:hover{border-color:var(--accent)}
+.card.sel{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.card.done{background:var(--good-bg);color:var(--good);border-color:transparent;cursor:default}
+.card.lift{opacity:.35}
+.card.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.ghost{position:fixed;z-index:20;pointer-events:none;transform:translate(-50%,-50%) rotate(-3deg);box-shadow:0 8px 20px rgba(0,0,0,.18)}
+.zones{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.zone{border:2px dashed var(--line);border-radius:10px;padding:12px;min-height:150px;display:flex;flex-direction:column;gap:10px;background:var(--surface);min-width:0}
+.zone h3{font-size:1rem}
+.zone .drop{display:flex;flex-wrap:wrap;gap:8px}
+.zone.over,.zone.ready{border-color:var(--accent)}
+.zone.over{background:var(--accent-soft)}
+.fb{min-height:3.2em;border-radius:8px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);max-width:62ch}
+.fb.ok{background:var(--good-bg);border-color:transparent}
+.fb.no{background:var(--bad-bg);border-color:transparent}
+.fb b{font-weight:600}
+
+/* 3 Vali */
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.facts div{background:var(--surface);padding:12px 14px;display:grid;gap:2px;min-width:0}
+.facts b{font-family:var(--f-head);font-size:1.15rem}
+.facts span{font-size:.88rem;color:var(--muted)}
+.qs{display:grid;gap:14px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 12px}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt:disabled{cursor:default}
+.opt.right{background:var(--good-bg);border-color:var(--good);color:var(--good);font-weight:600}
+.opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.why{color:var(--muted);font-size:.95rem}
+.score{font-weight:600;font-variant-numeric:tabular-nums}
+
+/* 3 JPG */
+.box.wide{aspect-ratio:8/5}
+#jc{image-rendering:pixelated}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:2px}
+.stats span{color:var(--muted);font-size:.9rem}
+.stats b{font-family:var(--f-head);font-size:1.5rem;font-variant-numeric:tabular-nums}
+
+/* 4 Kalkulaator */
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.inputs{display:grid;gap:12px;grid-column:1}
+.inputs label{display:grid;gap:4px;font-weight:500;font-size:.95rem}
+.inputs input,.inputs select{font:inherit;font-variant-numeric:tabular-nums;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%}
+.result{display:grid;gap:10px;grid-column:1;min-width:0}
+.big{font-family:var(--f-head);font-size:1.6rem;font-weight:600;font-variant-numeric:tabular-nums}
+.a4wrap{grid-column:2;grid-row:1/span 2;display:grid;gap:8px}
+#a4{width:100%;max-height:420px;display:block}
+.legend{display:flex;gap:8px;align-items:center;font-size:.88rem;color:var(--muted);flex-wrap:wrap}
+.sw{width:14px;height:14px;border-radius:3px;display:inline-block}
+.sw.a{border:2px solid var(--muted)}
+.sw.b{background:var(--accent);opacity:.75}
+.presets .btn{font-size:.92rem}
+
+@media (max-width:620px){
+  .calc{grid-template-columns:1fr}
+  .a4wrap{grid-column:1;grid-row:auto}
+  .stats b{font-size:1.25rem}
+  h1{font-size:1.8rem}
+  .zones{grid-template-columns:1fr}
+  .zone{min-height:96px}
+  .facts{grid-template-columns:1fr 1fr}
+  .opts{grid-template-columns:1fr}
+}
+@media (max-width:420px){.pair{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.card.shake{animation:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Raster ja vektor</h1>
+    <p class="lead">Kolm ülesannet. Tee need järjest.</p>
+  </header>
+
+  <!-- 1 -->
+  <section aria-labelledby="h1s">
+    <h2 id="h1s"><span class="n">1</span>Suurenda pilti</h2>
+    <p class="task">Liiguta liugurit paremale. Vaata servi. Mis vahe on kahel pildil?</p>
+    <div class="pair">
+      <div class="view">
+        <div class="lab"><b>Raster · PNG</b><span>200 × 200 pikslit</span></div>
+        <div class="box"><canvas id="rc" aria-label="Rasterpilt: ring ja tähed Aa"></canvas></div>
+        <div class="code">200 × 200 = 40 000 värvilist ruutu</div>
+      </div>
+      <div class="view">
+        <div class="lab"><b>Vektor · SVG</b><span>kujundid ja jooned</span></div>
+        <div class="box">
+          <svg id="vs" viewBox="0 0 200 200" role="img" aria-label="Vektorpilt: ring ja tähed Aa">
+            <rect width="200" height="200" fill="var(--surface)"/>
+            <circle cx="100" cy="100" r="76" fill="var(--accent)"/>
+            <text x="100" y="100" text-anchor="middle" dominant-baseline="central" font-family="Space Grotesk, system-ui, sans-serif" font-weight="600" font-size="64" fill="var(--accent-fg)">Aa</text>
+          </svg>
+        </div>
+        <div class="code">&lt;circle cx="100" cy="100" r="76"/&gt;</div>
+      </div>
+    </div>
+    <div class="zoom">
+      <label for="z">Suurendus <span id="zv">100%</span></label>
+      <input id="z" type="range" min="100" max="800" step="25" value="100">
+    </div>
+    <div class="row"><button class="btn" id="showA" aria-expanded="false" aria-controls="ans1">Näita vastust</button></div>
+    <p class="answer" id="ans1" hidden>Rasterpilt koosneb pikslitest. Kui suurendad, lähevad pikslid suureks ja serv on sakiline. Vektorpilt koosneb kujunditest ja joontest. Arvuti joonistab need iga kord uuesti, seepärast jääb serv teravaks.</p>
+  </section>
+
+  <!-- 2 -->
+  <section aria-labelledby="h2s">
+    <h2 id="h2s"><span class="n">2</span>Sorteeri failitüübid</h2>
+    <p class="task">Lohista iga fail õigesse kasti. Või klõpsa failil ja siis kastil.</p>
+    <div class="pool" id="pool" aria-label="Failid"></div>
+    <div class="zones">
+      <div class="zone" data-zone="raster" tabindex="0" role="button" aria-label="Kast Raster"><h3>Raster</h3><div class="drop"></div></div>
+      <div class="zone" data-zone="vektor" tabindex="0" role="button" aria-label="Kast Vektor"><h3>Vektor</h3><div class="drop"></div></div>
+      <div class="zone" data-zone="mõlemad" tabindex="0" role="button" aria-label="Kast Mõlemad"><h3>Mõlemad</h3><div class="drop"></div></div>
+    </div>
+    <p class="fb" id="fb" aria-live="polite">Vali fail.</p>
+    <div class="row"><span class="score" id="sScore">0 / 8</span><button class="btn" id="sReset">Alusta uuesti</button></div>
+  </section>
+
+  <!-- 3 -->
+  <section aria-labelledby="hjs">
+    <h2 id="hjs"><span class="n">3</span>Paki JPG-ks</h2>
+    <p class="task">JPG teeb faili väiksemaks. Liiguta liugurit vasakule. Vaata tähti ja taevast. Mis juhtub?</p>
+    <div class="box wide"><canvas id="jc" aria-label="JPG pilt: taevas, päike ja kiri LOGO"></canvas></div>
+    <div class="zoom">
+      <label for="q">Kvaliteet <span id="qv">80</span></label>
+      <input id="q" type="range" min="1" max="100" step="1" value="80">
+    </div>
+    <div class="stats">
+      <div><span>JPG fail</span><b id="jSize">…</b></div>
+      <div><span>Sama pilt PNG-na</span><b id="pSize">…</b></div>
+    </div>
+    <div class="row"><button class="btn" id="showJ" aria-expanded="false" aria-controls="ansJ">Näita vastust</button></div>
+    <p class="answer" id="ansJ" hidden>Mida väiksem on kvaliteet, seda väiksem on fail. Aga tähtede ümber tekib müra ja taevas tekivad triibud. Fotol on seda vähe näha, logol ja tekstil on see kohe näha. Seepärast on JPG fotode jaoks, mitte logode jaoks.</p>
+  </section>
+
+  <!-- 4 -->
+  <section aria-labelledby="hks">
+    <h2 id="hks"><span class="n">4</span>Kui suur tuleb trükis?</h2>
+    <p class="task">Kirjuta pildi suurus pikslites ja vali dpi. Kas pilt sobib A4 trükiks?</p>
+    <div class="row presets">
+      <button class="btn" type="button" data-w="270" data-h="480">Minu koomiks 270 × 480</button>
+      <button class="btn" type="button" data-w="1920" data-h="1080">Full HD 1920 × 1080</button>
+      <button class="btn" type="button" data-w="4032" data-h="3024">Telefoni foto 4032 × 3024</button>
+    </div>
+    <div class="calc">
+      <div class="inputs">
+        <label for="cw">Laius (px)<input id="cw" type="number" inputmode="numeric" min="1" value="270"></label>
+        <label for="ch">Kõrgus (px)<input id="ch" type="number" inputmode="numeric" min="1" value="480"></label>
+        <label for="cd">Dpi
+          <select id="cd"><option value="72">72 (ekraan)</option><option value="150">150</option><option value="300" selected>300 (trükk)</option></select>
+        </label>
+      </div>
+      <div class="result">
+        <p class="big" id="cOut">…</p>
+        <p class="fb" id="cVerdict">…</p>
+        <p class="why">A4 on 21 × 29,7 cm. 300 dpi juures on vaja 2480 × 3508 pikslit.</p>
+      </div>
+      <div class="a4wrap"><svg id="a4" role="img" aria-label="A4 leht ja pildi suurus trükis"></svg>
+        <div class="legend"><span class="sw a"></span>A4 leht <span class="sw b"></span>Sinu pilt</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section aria-labelledby="h3s">
+    <h2 id="h3s"><span class="n">5</span>Vali õige fail</h2>
+    <div class="facts">
+      <div><b>RGB</b><span>valgus, ekraan</span></div>
+      <div><b>CMYK</b><span>värv paberil, trükk</span></div>
+      <div><b>72 ppi</b><span>piisab veebis</span></div>
+      <div><b>300 dpi</b><span>trükk. A4 = 2480 × 3508 px</span></div>
+    </div>
+    <p class="task">Loe olukorda ja vali üks vastus.</p>
+    <div class="qs" id="qs"></div>
+    <div class="row"><span class="score" id="qScore"></span><button class="btn" id="qReset">Alusta uuesti</button></div>
+  </section>
+</div>
+
+<script>
+(function(){
+/* ---------- 1 Suumi ---------- */
+var S=200, src=document.createElement('canvas'); src.width=S; src.height=S;
+var rc=document.getElementById('rc'), vs=document.getElementById('vs'), zr=document.getElementById('z'), zv=document.getElementById('zv');
+function tok(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function paintSrc(){
+  var c=src.getContext('2d');
+  c.fillStyle=tok('--surface'); c.fillRect(0,0,S,S);
+  c.fillStyle=tok('--accent'); c.beginPath(); c.arc(100,100,76,0,Math.PI*2); c.fill();
+  c.fillStyle=tok('--accent-fg'); c.font='600 64px "Space Grotesk", system-ui, sans-serif';
+  c.textAlign='center'; c.textBaseline='middle'; c.fillText('Aa',100,102);
+}
+function draw(){
+  var z=zr.value/100; zv.textContent=zr.value+'%';
+  var r=rc.getBoundingClientRect(), d=window.devicePixelRatio||1;
+  var W=Math.max(1,Math.round(r.width*d)); if(rc.width!==W){rc.width=W; rc.height=W;}
+  var c=rc.getContext('2d'), sw=S/z, sx=(S-sw)/2;
+  c.imageSmoothingEnabled = z<1.5;
+  c.clearRect(0,0,W,W); c.drawImage(src,sx,sx,sw,sw,0,0,W,W);
+  if(z>=5){ /* pikslivõrk */
+    var p=W/sw, off=-(sx%1)*p; c.strokeStyle='rgba(127,127,127,.35)'; c.lineWidth=1;
+    c.beginPath();
+    for(var x=off;x<=W;x+=p){c.moveTo(Math.round(x)+.5,0);c.lineTo(Math.round(x)+.5,W);}
+    for(var y=off;y<=W;y+=p){c.moveTo(0,Math.round(y)+.5);c.lineTo(W,Math.round(y)+.5);}
+    c.stroke();
+  }
+  vs.setAttribute('viewBox',sx+' '+sx+' '+sw+' '+sw);
+}
+function redraw(){paintSrc();draw();}
+zr.addEventListener('input',draw);
+window.addEventListener('resize',draw);
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);}catch(e){}
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+redraw();
+if(document.fonts&&document.fonts.load){document.fonts.load('600 64px "Space Grotesk"').then(redraw,function(){});}
+var showA=document.getElementById('showA'), ans1=document.getElementById('ans1');
+showA.addEventListener('click',function(){ans1.hidden=!ans1.hidden;showA.setAttribute('aria-expanded',String(!ans1.hidden));showA.textContent=ans1.hidden?'Näita vastust':'Peida vastus';});
+
+/* ---------- 2 Sorteeri ---------- */
+var FILES=[
+ ['JPG','raster','JPG on raster. Sobib fotodele veebis. Fail on väike, aga kvaliteet läheb natuke kaduma.'],
+ ['SVG','vektor','SVG on vektor. Sobib logodele ja ikoonidele veebis.'],
+ ['PNG','raster','PNG on raster. Taust võib olla läbipaistev.'],
+ ['PDF','mõlemad','PDF võib sisaldada nii pilte kui vektoreid. Seda kasutatakse trükifailides.'],
+ ['PSD','raster','PSD on Photoshopi fail. Selles on kihid. Põhi on pikslid, aga sees võib olla ka vektorkujundeid.'],
+ ['GIF','raster','GIF on raster. Sobib lühikesele liikuvale pildile. Värve on vähe, kõige rohkem 256.'],
+ ['AI','vektor','AI on Illustratori fail. See on vektor.'],
+ ['WEBP','raster','WEBP on raster. See on veebi jaoks ja fail on tavaliselt väiksem kui JPG või PNG.']
+];
+var pool=document.getElementById('pool'), fb=document.getElementById('fb'), sScore=document.getElementById('sScore');
+var zones=[].slice.call(document.querySelectorAll('.zone'));
+var sel=null, done=0, miss=0;
+function say(cls,html){fb.className='fb'+(cls?' '+cls:'');fb.innerHTML=html;}
+function setSel(c){ if(sel)sel.classList.remove('sel'); sel=c; if(c)c.classList.add('sel'); zones.forEach(function(z){z.classList.toggle('ready',!!c)}); }
+function place(card,zone){
+  if(!card||!zone||card.classList.contains('done'))return;
+  setSel(null);
+  if(card.dataset.t===zone.dataset.zone){
+    card.classList.add('done'); card.disabled=true; zone.querySelector('.drop').appendChild(card);
+    done++; sScore.textContent=done+' / 8';
+    say('ok','<b>Õige.</b> '+card.dataset.w+(done===8?' <b>Kõik on paigas. Vigu: '+miss+'.</b>':''));
+  }else{
+    miss++; card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+    say('no','<b>'+card.textContent+' ei käi kasti „'+zone.querySelector('h3').textContent+'“.</b> Proovi teist kasti.');
+  }
+}
+function build(){
+  pool.innerHTML=''; zones.forEach(function(z){z.querySelector('.drop').innerHTML='';});
+  done=0; miss=0; sScore.textContent='0 / 8'; say('','Vali fail.'); setSel(null);
+  FILES.forEach(function(f){
+    var b=document.createElement('button'); b.type='button'; b.className='card'; b.textContent=f[0];
+    b.dataset.t=f[1]; b.dataset.w=f[2]; pool.appendChild(b); drag(b);
+  });
+}
+function zoneAt(x,y){var el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('.zone'):null;}
+function drag(card){
+  var st=null, ghost=null, over=null;
+  card.addEventListener('pointerdown',function(e){
+    if(card.classList.contains('done')||e.button>0)return;
+    st={x:e.clientX,y:e.clientY,id:e.pointerId}; card.dataset.dragged='';
+    try{card.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  card.addEventListener('pointermove',function(e){
+    if(!st)return;
+    if(!ghost){
+      if(Math.hypot(e.clientX-st.x,e.clientY-st.y)<6)return;
+      ghost=card.cloneNode(true); ghost.classList.remove('sel'); ghost.classList.add('ghost'); document.body.appendChild(ghost);
+      card.classList.add('lift'); setSel(null);
+    }
+    ghost.style.left=e.clientX+'px'; ghost.style.top=e.clientY+'px';
+    var z=zoneAt(e.clientX,e.clientY);
+    if(z!==over){ if(over)over.classList.remove('over'); over=z; if(z)z.classList.add('over'); }
+  });
+  function end(e){
+    if(!st)return;
+    if(ghost){
+      card.dataset.dragged='1'; ghost.remove(); ghost=null; card.classList.remove('lift');
+      if(over)over.classList.remove('over');
+      var z=e&&e.type==='pointerup'?zoneAt(e.clientX,e.clientY):null; over=null;
+      if(z)place(card,z);
+    }
+    st=null;
+  }
+  card.addEventListener('pointerup',end);
+  card.addEventListener('pointercancel',end);
+  card.addEventListener('click',function(){
+    if(card.dataset.dragged==='1'){card.dataset.dragged='';return;}
+    if(card.classList.contains('done'))return;
+    setSel(sel===card?null:card);
+    if(sel)say('','Valisid <b>'+card.textContent+'</b>. Nüüd klõpsa kastil.');
+  });
+}
+zones.forEach(function(z){
+  z.addEventListener('click',function(e){ if(sel&&!e.target.closest('.card'))place(sel,z); });
+  z.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ')&&sel){e.preventDefault();place(sel,z);} });
+});
+document.getElementById('sReset').addEventListener('click',build);
+build();
+
+/* ---------- 3 JPG ---------- */
+var JW=320, JH=200, jsrc=document.createElement('canvas'); jsrc.width=JW; jsrc.height=JH;
+var jc=document.getElementById('jc'), qr=document.getElementById('q'), qv=document.getElementById('qv');
+var jSize=document.getElementById('jSize'), pSize=document.getElementById('pSize');
+jc.width=JW; jc.height=JH;
+function kb(n){return (n/1024).toLocaleString('et-EE',{maximumFractionDigits:1})+' kB';}
+function paintJ(){
+  var c=jsrc.getContext('2d');
+  var g=c.createLinearGradient(0,0,0,JH); g.addColorStop(0,'#1e4fa8'); g.addColorStop(.65,'#8fb6e8'); g.addColorStop(1,'#f2c58a');
+  c.fillStyle=g; c.fillRect(0,0,JW,JH);
+  c.fillStyle='#ffd54a'; c.beginPath(); c.arc(250,62,30,0,Math.PI*2); c.fill();
+  c.fillStyle='#233047'; c.beginPath(); c.moveTo(0,JH); c.lineTo(70,120); c.lineTo(130,165); c.lineTo(190,110); c.lineTo(320,JH); c.fill();
+  c.fillStyle='#ffffff'; c.fillRect(24,24,150,56);
+  c.fillStyle='#d3262f'; c.font='700 40px "Space Grotesk", system-ui, sans-serif'; c.textBaseline='middle'; c.fillText('LOGO',36,53);
+}
+var jBusy=false, jWant=false;
+function drawJ(){
+  qv.textContent=qr.value;
+  if(jBusy){jWant=true;return;}
+  jBusy=true;
+  jsrc.toBlob(function(b){
+    if(!b){jBusy=false;return;}
+    jSize.textContent=kb(b.size);
+    var u=URL.createObjectURL(b), im=new Image();
+    im.onload=function(){jc.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(u);jBusy=false;if(jWant){jWant=false;drawJ();}};
+    im.onerror=function(){URL.revokeObjectURL(u);jBusy=false;};
+    im.src=u;
+  },'image/jpeg',qr.value/100);
+}
+function initJ(){paintJ(); jsrc.toBlob(function(b){if(b)pSize.textContent=kb(b.size);},'image/png'); drawJ();}
+qr.addEventListener('input',drawJ);
+initJ();
+if(document.fonts&&document.fonts.load){document.fonts.load('700 40px "Space Grotesk"').then(initJ,function(){});}
+var showJ=document.getElementById('showJ'), ansJ=document.getElementById('ansJ');
+showJ.addEventListener('click',function(){ansJ.hidden=!ansJ.hidden;showJ.setAttribute('aria-expanded',String(!ansJ.hidden));showJ.textContent=ansJ.hidden?'Näita vastust':'Peida vastus';});
+
+/* ---------- 4 Kalkulaator ---------- */
+var cw=document.getElementById('cw'), ch=document.getElementById('ch'), cd=document.getElementById('cd');
+var cOut=document.getElementById('cOut'), cV=document.getElementById('cVerdict'), a4=document.getElementById('a4');
+function f1(n){return n.toLocaleString('et-EE',{maximumFractionDigits:1});}
+function calc(){
+  var w=Math.max(0,+cw.value||0), h=Math.max(0,+ch.value||0), d=+cd.value;
+  var wc=w/d*2.54, hc=h/d*2.54;
+  cOut.textContent=f1(wc)+' × '+f1(hc)+' cm';
+  var portrait=h>=w, A=portrait?[21,29.7]:[29.7,21];
+  var need=portrait?[2480,3508]:[3508,2480];
+  if(!w||!h){cV.className='fb';cV.textContent='Kirjuta laius ja kõrgus.';}
+  else if(d<300){cV.className='fb no';cV.innerHTML='<b>Trükiks vali 300 dpi.</b> 72 dpi on ekraani jaoks.';}
+  else if(w>=need[0]&&h>=need[1]){cV.className='fb ok';cV.innerHTML='<b>Sobib.</b> Pilt täidab A4 lehe ja jääb teravaks.';}
+  else{
+    var k=Math.max(need[0]/w,need[1]/h);
+    cV.className='fb no';cV.innerHTML='<b>Ei sobi.</b> A4 jaoks on pilt umbes '+f1(k)+' korda liiga väike. Kui venitad, läheb udune.';
+  }
+  var M=Math.max(A[0],A[1],wc,hc)*1.04, pad=M*0.02;
+  var svg='<rect x="'+pad+'" y="'+pad+'" width="'+A[0]+'" height="'+A[1]+'" fill="none" stroke="var(--muted)" stroke-width="'+(M/200)+'"/>'+
+          '<rect x="'+pad+'" y="'+pad+'" width="'+wc+'" height="'+hc+'" fill="var(--accent)" fill-opacity=".75"/>';
+  a4.setAttribute('viewBox','0 0 '+(M+pad)+' '+(M+pad));
+  a4.innerHTML=svg;
+}
+[cw,ch,cd].forEach(function(el){el.addEventListener('input',calc);});
+[].forEach.call(document.querySelectorAll('.presets .btn'),function(b){
+  b.addEventListener('click',function(){cw.value=b.dataset.w;ch.value=b.dataset.h;cd.value='300';calc();});
+});
+calc();
+
+/* ---------- 5 Vali ---------- */
+var QS=[
+ {t:'Foto veebilehel',o:['PDF, CMYK','JPG või WEBP, RGB','SVG','PNG, CMYK'],a:1,
+  w:'Foto on raster ja veebis kasutatakse RGB-d. JPG ja WEBP teevad faili väikseks, siis leht laeb kiiresti.'},
+ {t:'Plakat, mis läheb trükikotta',o:['JPG, RGB, 72 ppi','PNG, RGB, 72 ppi','PDF, CMYK, 300 dpi','SVG, RGB'],a:2,
+  w:'Trükk kasutab CMYK-d ja vajab 300 dpi. Trükikoda tahab tavaliselt PDF-faili.'},
+ {t:'Firma logo. See peab olema nii visiitkaardil kui suurel plakatil',o:['SVG','JPG','PNG, 72 ppi','GIF'],a:0,
+  w:'Logo peab olema igas suuruses terav. Seepärast on õige vektor ehk SVG.'},
+ {t:'Läbipaistva taustaga kleebis veebilehel',o:['JPG, RGB','AI, CMYK','PDF, CMYK','PNG, RGB'],a:3,
+  w:'JPG ei saa läbipaistvat tausta teha, PNG saab. Veebis kasutatakse RGB-d.'}
+];
+var qs=document.getElementById('qs'), qScore=document.getElementById('qScore'), answered=0, right=0;
+function buildQ(){
+  qs.innerHTML=''; answered=0; right=0; qScore.textContent='Õigeid: 0 / '+QS.length;
+  QS.forEach(function(q,i){
+    var d=document.createElement('div'); d.className='q';
+    var h=document.createElement('h3'); h.textContent=(i+1)+'. '+q.t; d.appendChild(h);
+    var o=document.createElement('div'); o.className='opts'; d.appendChild(o);
+    var w=document.createElement('p'); w.className='why'; w.hidden=true; w.setAttribute('aria-live','polite');
+    q.o.forEach(function(txt,j){
+      var b=document.createElement('button'); b.type='button'; b.className='opt'; b.textContent=txt; o.appendChild(b);
+      b.addEventListener('click',function(){
+        var bs=o.querySelectorAll('.opt'); for(var k=0;k<bs.length;k++)bs[k].disabled=true;
+        bs[q.a].classList.add('right');
+        if(j===q.a){right++; w.textContent='Õige. '+q.w;} else {b.classList.add('wrong'); w.textContent='Õige vastus on „'+q.o[q.a]+'“. '+q.w;}
+        w.hidden=false; answered++;
+        qScore.textContent='Õigeid: '+right+' / '+QS.length;
+      });
+    });
+    d.appendChild(w); qs.appendChild(d);
+  });
+}
+document.getElementById('qReset').addEventListener('click',buildQ);
+buildQ();
+})();
+</script>
